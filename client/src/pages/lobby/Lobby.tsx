@@ -20,6 +20,10 @@ const LobbyScreen = () => {
   const handleSubmitForm = useCallback(
     (e) => {
       e.preventDefault();
+      if (username) {
+        setname(username);
+      }
+
       console.log(
         `Form Data is: | ---Original Room = ${room} |--- name: ${name} | ---`
       );
@@ -55,7 +59,7 @@ const LobbyScreen = () => {
 
           const roomToJoin = matchingRoom ? matchingRoom : roomWithRandomNumber;
           // Emit the event to join the room
-          socket.emit("room:join", { username, room: roomToJoin });
+          socket.emit("room:join", { name, room: roomToJoin });
           console.log("Emitted room:join | ----> Final Name and Room", {
             name,
             room: roomToJoin,
@@ -71,7 +75,7 @@ const LobbyScreen = () => {
   const handleJoinRoom = useCallback(
     (data) => {
       const { name, room } = data;
-      navigate(`/room/${room}`);
+      navigate(`/roomvideo/${room}`);
     },
     [navigate]
   );

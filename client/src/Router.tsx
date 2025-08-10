@@ -26,8 +26,8 @@ const router = createBrowserRouter([
     element: <App />,
     children: [
       { path: "/", element: <Home2 /> },
-      // { path: "/room/:room", element: <RoomPage /> },
-      // { path: "/lobby", element: <LobbyScreen /> },
+      { path: "/roomvideo/:room", element: <RoomPage /> },
+      { path: "/lobby", element: <LobbyScreen /> },
       { path: "/home3", element: <Home3 /> },
       { path: "/home4", element: <Home4 /> },
       { path: "/login", element: <LoginPage /> },
@@ -49,14 +49,14 @@ const router = createBrowserRouter([
             path: "/room/:id",
             element: <ChatForm />,
           },
-          {
-            path: "/room/:room",
-            element: <RoomPage />,
-          },
-          {
-            path: "/lobby",
-            element: <LobbyScreen />,
-          },
+          // {
+          //   path: "/room/:room",
+          //   element: <RoomPage />,
+          // },
+          // {
+          //   path: "/lobby",
+          //   element: <LobbyScreen />,
+          // },
         ],
       },
     ],
