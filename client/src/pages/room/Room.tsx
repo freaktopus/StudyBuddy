@@ -33,12 +33,26 @@ const RoomPage = () => {
   const [micMuted, setMicMuted] = useState(false);
   const [videoMuted, setVideoMuted] = useState(false);
   const [RoomID, setRoomID] = useState("");
+  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState([]);
 
-  // const [ShowLive, setShowLive] = useState(true);
+  const sendMessage = useCallback(() => {
+    if (message.trim() !== "") {
+      const msgData = { message, from: socket.id };
+      socket.emit("message", msgData);
+      // Update local state optimistically
+      setMessages((prevMessages) => [...prevMessages, msgData]);
+      setMessage("");
+    }
+  }, [message, socket]);
+
+  const handleMsg = useCallback((msgData) => {
+    setMessages((prevMessages) => [...prevMessages, msgData]);
+  }, []);
 
   const handleUserConnect = useCallback(({ name, room, id }) => {
     setFirstUser(true);
-    console.log(`${name}  joined in host room`);
+    console.log(`${name} joined in host room`);
     setRoomID(room);
     setuseName(name);
     setRemoteSocketId(id);
@@ -61,9 +75,7 @@ const RoomPage = () => {
   const handleIncommingCall = useCallback(
     async ({ from, offer }) => {
       setRemoteSocketId(from);
-
       setSecondUser(true);
-
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
         video: true,
@@ -130,6 +142,7 @@ const RoomPage = () => {
     socket.on("call:accepted", handleCallAccepted);
     socket.on("peer:nego:needed", handleNegoNeedIncomming);
     socket.on("peer:nego:final", handleNegoNeedFinal);
+    socket.on("message", handleMsg);
 
     return () => {
       socket.off("user:joined", handleUserConnect);
@@ -137,6 +150,7 @@ const RoomPage = () => {
       socket.off("call:accepted", handleCallAccepted);
       socket.off("peer:nego:needed", handleNegoNeedIncomming);
       socket.off("peer:nego:final", handleNegoNeedFinal);
+      socket.off("message", handleMsg);
     };
   }, [
     socket,
@@ -147,7 +161,6 @@ const RoomPage = () => {
     handleNegoNeedFinal,
   ]);
 
-  // Function to handle mic mute
   const handleMicMute = () => {
     if (myStream) {
       myStream.getAudioTracks().forEach((track) => {
@@ -157,7 +170,6 @@ const RoomPage = () => {
     }
   };
 
-  // Function to handle video mute
   const handleVideoMute = () => {
     if (myStream) {
       myStream.getVideoTracks().forEach((track) => {
@@ -167,23 +179,6 @@ const RoomPage = () => {
     }
   };
 
-  // Handle call end
-  const handleCallEnd = () => {
-    axios({
-      url: `http://localhost:8000/strings/${RoomID}`,
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then((res) => {
-        console.log("Room deleted:", res.data);
-      })
-      .catch((err) => {
-        console.error("Error deleting room:", err);
-      });
-    navigate(`/lobby`);
-  };
   return (
     <div className="flex flex-col justify-center items-center w-screen h-screen">
       <div className="flex flex-row items-center justify-between w-11/12 h-full mt-10 mb-10 bg-gray-100 rounded-lg shadow-2xl">
@@ -260,15 +255,8 @@ const RoomPage = () => {
                 </div>
               </div>
 
-              <div className="flex w-full p-2 flex-row justify-between items-center pb-2">
-                <div>
-                  <IoSettingsOutline
-                    className="p-3"
-                    size={55}
-                    color="darkgreen"
-                  />
-                </div>
-                <div className="flex flex-row space-x-2 items-center">
+              <div className="flex w-full p-2 flex-row space-x-2 items-center justify-center">
+                <div className="flex flex-row items-center">
                   {!micMuted ? (
                     <FaMicrophone
                       className="p-3 bg-green-700 rounded-full"
@@ -284,12 +272,11 @@ const RoomPage = () => {
                       onClick={handleMicMute}
                     />
                   )}
-
                   <MdCallEnd
                     size={45}
                     className="bg-red-600 p-2 w-16 rounded-3xl"
                     color="white"
-                    onClick={handleCallEnd}
+                    //onClick={handleCallEnd}
                   />
 
                   {!videoMuted ? (
@@ -308,81 +295,70 @@ const RoomPage = () => {
                     ></FaVideoSlash>
                   )}
                 </div>
-                <div className="text-gray-400 text-xs"></div>
               </div>
+              <div className="text-gray-400 text-xs"></div>
             </div>
           )}
         </div>
+
+        {/* Chat Section */}
+        <div className="flex flex-col w-1/4 h-full border-l border-gray-300">
+          {/* Messages Display */}
+          <div className="flex flex-col flex-grow p-4 overflow-y-auto">
+            {messages.map((msg, index) => (
+              <div
+                key={index}
+                className={`p-2 m-2 text-white rounded-md ${
+                  msg.from === socket.id
+                    ? "bg-emerald-700 self-end"
+                    : "bg-emerald-600 self-start"
+                }`}
+              >
+                {msg.message}
+              </div>
+            ))}
+          </div>
+
+          {/* Message Input */}
+          <div className="flex flex-col justify-between">
+            <div className="flex flex-row">
+              <input
+                className="p-2"
+                type="text"
+                placeholder="Type your Message"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+              />
+              <button className="" onClick={sendMessage}>
+                <IoSend className="p-3 bg-white" size={55} color="darkgreen" />
+              </button>
+            </div>
+
+            <div className="flex flex-row items-center w-full bg-white">
+              <IoMdPhotos
+                className="p-2 bg-white"
+                size={45}
+                color="darkgreen"
+              />
+              <GrAttachment
+                className="p-2 bg-white"
+                size={45}
+                color="darkgreen"
+              />
+              <MdEmojiEmotions
+                className="p-2 bg-white"
+                size={45}
+                color="darkgreen"
+              />
+            </div>
+
+            <div className="flex flex-row justify-center items-center text-center text-xs p-2 text-gray-500 border-t">
+              copyright @2024
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-
-    //     {/* Chat
-    //     <div className="bg-gray-100 h-full flex flex-col justify-between  border-l">
-
-    //       <div className="bg-white h-full p-5">Chat box</div>
-
-    //       <div className="flex flex-col justify-between ">
-    //         <div className="flex flex-row">
-    //           <input
-    //             className="p-2"
-    //             type="text"
-    //             placeholder="Type your Message"
-    //           />{" "}
-    //           <button className="">
-    //             <IoSend className="p-3 bg-white" size={55} color="darkgreen" />
-    //           </button>
-    //         </div>
-
-    //         <div className="flex flex-row items-center w-full bg-white">
-    //           <IoMdPhotos
-    //             className="p-2 bg-white"
-    //             size={45}
-    //             color="darkgreen"
-    //           />
-
-    //           <GrAttachment
-    //             className="p-2 bg-white"
-    //             size={45}
-    //             color="darkgreen"
-    //           />
-
-    //           <MdEmojiEmotions
-    //             className="p-2 bg-white"
-    //             size={45}
-    //             color="darkgreen"
-    //           />
-    //         </div>
-
-    //         <div className="flex flex-row justify-center items-center text-center text-xs p-2 text-gray-500 border-t">
-    //           copyright @2024
-    //         </div>
-    //       </div>
-    //     </div> */}
-
-    // // <div>
-    // //   <h1>Room Page</h1>
-    // //   <h4>{remoteSocketId ? "Connected" : "No one in room"}</h4>
-    // //   {myStream && <button onClick={sendStreams}>Send Stream</button>}
-    // //   {remoteSocketId && <button onClick={handleCallUser}>CALL</button>}
-    // //   {myStream && (
-    // //     <>
-    // //       <h1>My Stream</h1>
-    // //       <ReactPlayer
-    // //         playing
-    // //         muted
-    // //         height="100px"
-    // //         width="200px"
-    // //         url={myStream}
-    // //       />
-    // //     </>
-    // //   )}
-    // //   {remoteStream && (
-    // //     <>
-    // //       <h1>Remote Stream</h1>
-
-    // //     </>
-    // //   )}
-    // // </div>
   );
 };
 
